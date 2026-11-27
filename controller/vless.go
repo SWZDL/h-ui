@@ -121,6 +121,13 @@ func VlessSubscribeUrl(c *gin.Context) {
 }
 
 func VlessSubscribe(c *gin.Context) {
+	// 兼容模式：VLESS 停用后，同一订阅链接自动回落到统一订阅
+	// （只输出当前真正在运行的服务，例如 hysteria2），
+	// 这样用户无需更换、也无需重新分发订阅链接。
+	if cfg, err := service.GetVlessConfig(); err != nil || !cfg.Enabled {
+		Hysteria2Subscribe(c)
+		return
+	}
 	// net/http has already decoded the URL path, including escaped bytes.
 	conPass := c.Param("conPass")
 	userAgent := strings.ToLower(c.Request.Header.Get("User-Agent"))
