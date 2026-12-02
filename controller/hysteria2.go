@@ -11,7 +11,6 @@ import (
 	"h-ui/model/vo"
 	"h-ui/service"
 	"h-ui/util"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -169,12 +168,9 @@ func Hysteria2SubscribeUrl(c *gin.Context) {
 }
 
 func Hysteria2Subscribe(c *gin.Context) {
+	// Gin has already applied the path unescape. Decoding a second time turns a
+	// literal % in a connection password into an invalid escape.
 	conPass := c.Param("conPass")
-	conPass, err := url.PathUnescape(conPass)
-	if err != nil {
-		vo.Fail("url decode err", c)
-		return
-	}
 	host := c.Request.Host
 
 	if host == "" {
