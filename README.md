@@ -168,7 +168,7 @@ REALITY nodes are emitted with `tls-profile=chrome147` (a Safari or iOS fingerpr
 
 ## Online status
 
-The panel merges active Hysteria2 QUIC sessions with active Xray source IPs. The displayed device count is the larger count from either protocol, not a sum. Xray tracks unique source IPs, so several clients behind the same NAT can appear as one device. Successful snapshots are cached for five seconds, a failed protocol API reuses its last snapshot for up to 60 seconds, and the account list refreshes every 30 seconds while visible.
+The panel merges active Hysteria2 QUIC sessions with active Xray source IPs. The overview header shows combined online user/device totals, while each service card shows that protocol's own counts. The per-account device count is the larger count from either protocol, not a sum. Xray tracks unique source IPs, so several clients behind the same NAT can appear as one device. Successful snapshots are cached for five seconds, a failed protocol API reuses its last snapshot for up to 60 seconds, and the account list refreshes every 30 seconds while visible.
 
 ## Default Installation Information
 

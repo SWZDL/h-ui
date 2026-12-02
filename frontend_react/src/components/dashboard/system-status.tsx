@@ -292,8 +292,14 @@ function ServicesCard({
       running: Boolean(system.hysteria2Running),
       version: hysteria?.version,
       stats: [
-        { label: t("dashboard.onlineUsers"), value: hysteria?.userTotal },
-        { label: t("dashboard.onlineDevices"), value: hysteria?.deviceTotal },
+        {
+          label: t("dashboard.onlineUsers"),
+          value: system.hysteria2UserTotal,
+        },
+        {
+          label: t("dashboard.onlineDevices"),
+          value: system.hysteria2DeviceTotal,
+        },
       ],
     });
   }
@@ -303,7 +309,13 @@ function ServicesCard({
       name: "Xray / VLESS",
       running: Boolean(system.vlessRunning),
       version: system.xrayVersion,
-      stats: [],
+      stats: [
+        { label: t("dashboard.onlineUsers"), value: system.vlessUserTotal },
+        {
+          label: t("dashboard.onlineDevices"),
+          value: system.vlessDeviceTotal,
+        },
+      ],
     });
   }
   const running = rows.filter((row) => row.running).length;
@@ -328,6 +340,24 @@ function ServicesCard({
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
+        <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/45 px-3 py-2.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <dt className="truncate text-[10px] leading-tight font-medium tracking-[0.1em] text-muted-foreground uppercase">
+              {t("dashboard.onlineUsers")}
+            </dt>
+            <dd className="truncate text-sm font-medium tabular-nums">
+              {loading ? "-" : (system?.onlineUserTotal ?? 0)}
+            </dd>
+          </div>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <dt className="truncate text-[10px] leading-tight font-medium tracking-[0.1em] text-muted-foreground uppercase">
+              {t("dashboard.onlineDevices")}
+            </dt>
+            <dd className="truncate text-sm font-medium tabular-nums">
+              {loading ? "-" : (system?.onlineDeviceTotal ?? 0)}
+            </dd>
+          </div>
+        </dl>
         {loading && rows.length === 0 ? (
           <Skeleton className="h-16 w-full rounded-lg" />
         ) : rows.length === 0 ? (

@@ -334,6 +334,12 @@ export interface SystemMonitorVo {
   vlessEnabled: boolean;
   vlessRunning: boolean;
   xrayVersion: string;
+  onlineUserTotal: number;
+  onlineDeviceTotal: number;
+  hysteria2UserTotal: number;
+  hysteria2DeviceTotal: number;
+  vlessUserTotal: number;
+  vlessDeviceTotal: number;
 }
 
 export interface Hysteria2MonitorVo {

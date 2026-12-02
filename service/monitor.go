@@ -3,6 +3,7 @@ package service
 import (
 	"errors"
 	"fmt"
+	"github.com/sirupsen/logrus"
 	"h-ui/dao"
 	"h-ui/model/constant"
 	"h-ui/model/vo"
@@ -82,18 +83,28 @@ func MonitorSystem() (vo.SystemMonitorVo, error) {
 		return vo.SystemMonitorVo{}, errors.New("disk query failed")
 	}
 	services := proxyServices()
+	online, onlineErr := AccountOnlineSnapshot()
+	if onlineErr != nil {
+		logrus.Warnf("load online totals for system monitor: %v", onlineErr)
+	}
 	return vo.SystemMonitorVo{
-		Hostname:         util.HostName(),
-		IP:               util.PrimaryIP(),
-		HUIVersion:       constant.Version,
-		CpuPercent:       cpuPercent,
-		MemPercent:       memPercent,
-		DiskPercent:      diskPercent,
-		Hysteria2Enabled: services.hysteria2Enabled,
-		Hysteria2Running: services.hysteria2Running,
-		VlessEnabled:     services.vlessEnabled,
-		VlessRunning:     services.vlessRunning,
-		XrayVersion:      services.xrayVersion,
+		Hostname:             util.HostName(),
+		IP:                   util.PrimaryIP(),
+		HUIVersion:           constant.Version,
+		CpuPercent:           cpuPercent,
+		MemPercent:           memPercent,
+		DiskPercent:          diskPercent,
+		Hysteria2Enabled:     services.hysteria2Enabled,
+		Hysteria2Running:     services.hysteria2Running,
+		VlessEnabled:         services.vlessEnabled,
+		VlessRunning:         services.vlessRunning,
+		XrayVersion:          services.xrayVersion,
+		OnlineUserTotal:      int64(len(online.Users)),
+		OnlineDeviceTotal:    sumOnlineDevices(online.Users),
+		Hysteria2UserTotal:   int64(len(online.Hysteria2)),
+		Hysteria2DeviceTotal: sumOnlineDevices(online.Hysteria2),
+		VlessUserTotal:       int64(len(online.Vless)),
+		VlessDeviceTotal:     sumOnlineDevices(online.Vless),
 	}, nil
 }
 

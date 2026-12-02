@@ -22,3 +22,9 @@ func TestCloneOnlineCountsIsIndependent(t *testing.T) {
 		t.Fatal("clone mutated the source map")
 	}
 }
+
+func TestSumOnlineDevices(t *testing.T) {
+	if got := sumOnlineDevices(map[string]int64{"alice": 2, "bob": 3}); got != 5 {
+		t.Fatalf("sumOnlineDevices = %d, want 5", got)
+	}
+}
