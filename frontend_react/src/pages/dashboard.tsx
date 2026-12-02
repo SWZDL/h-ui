@@ -56,6 +56,7 @@ interface QrState {
 }
 
 const EMPTY_QR: QrState = { open: false, title: "", src: "" };
+const DASHBOARD_REFRESH_INTERVAL = 30_000;
 
 export function DashboardPage() {
   const { t } = useI18n();
@@ -88,6 +89,21 @@ export function DashboardPage() {
 
   useEffect(() => {
     void loadAccount();
+  }, [loadAccount]);
+
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") void loadAccount();
+    };
+    const timer = window.setInterval(
+      refreshIfVisible,
+      DASHBOARD_REFRESH_INTERVAL
+    );
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
   }, [loadAccount]);
 
   useEffect(() => {

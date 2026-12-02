@@ -130,6 +130,7 @@ import type { AccountPageDto, AccountVo } from "@/types/api";
 
 const CREDENTIAL_PATTERN = /^[a-zA-Z0-9!@#$%^&*()_+-=]{6,32}$/;
 const PAGE_SIZES = [10, 20, 30, 50];
+const ACCOUNT_REFRESH_INTERVAL = 30_000;
 const REMARK_MAX_LENGTH = 50;
 const SKELETON_ROWS = 5;
 
@@ -885,15 +886,20 @@ export function AccountsPage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const requestIdRef = useRef(0);
+  const loadingRef = useRef(false);
   const deepLinkRef = useRef(false);
 
   const reload = useCallback(() => {
     setReloadToken((token) => token + 1);
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
+    if (silent && loadingRef.current) return;
     const requestId = ++requestIdRef.current;
-    setLoading(true);
+    if (!silent) {
+      loadingRef.current = true;
+      setLoading(true);
+    }
 
     const params: AccountPageDto = {
       pageNum: page,
@@ -911,12 +917,33 @@ export function AccountsPage() {
     } catch {
       /* toast handled by the API layer */
     } finally {
-      if (requestId === requestIdRef.current) setLoading(false);
+      if (
+        !silent &&
+        requestId === requestIdRef.current
+      ) {
+        loadingRef.current = false;
+        setLoading(false);
+      }
     }
   }, [page, pageSize, query, reloadToken]);
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") void load(true);
+    };
+    const timer = window.setInterval(
+      refreshIfVisible,
+      ACCOUNT_REFRESH_INTERVAL
+    );
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
   }, [load]);
 
   /* Deep link from the dashboard security alert: edit the default admin. */

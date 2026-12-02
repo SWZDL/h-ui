@@ -15,6 +15,7 @@ import (
 
 var vlessSyncMutex sync.Mutex
 var lastVlessSyncWarning time.Time
+var lastVlessOnlineWrite time.Time
 
 // Xray clients without an email cannot be billed, and they cannot be removed
 // through the API either, so the service is restarted to apply the normalized
@@ -139,6 +140,7 @@ func CronHandleVless() {
 		warnVlessSync("read online devices", err)
 		return
 	}
+	recordVlessOnlineSeen(accounts, online)
 	current, err := api.InboundUsers()
 	if err != nil {
 		warnVlessSync("read Xray inbound users", err)
@@ -210,6 +212,30 @@ func CronHandleVless() {
 			warnVlessSync("restart Xray service to drop unbilled clients", err)
 		}
 	}
+}
+
+// recordVlessOnlineSeen keeps the account's last-connection timestamp fresh for
+// VLESS sessions. Xray's online map is connection based, so a long-lived
+// session otherwise never updates con_at after the first connection.
+func recordVlessOnlineSeen(accounts []entity.Account, online map[string][]string) {
+	now := time.Now()
+	if !lastVlessOnlineWrite.IsZero() && now.Sub(lastVlessOnlineWrite) < time.Minute {
+		return
+	}
+	ids := make([]int64, 0, len(accounts))
+	for _, account := range accounts {
+		if account.Id != nil && len(online[vlessXrayEmail(account)]) > 0 {
+			ids = append(ids, *account.Id)
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	if err := dao.UpdateAccount(ids, map[string]interface{}{"con_at": now.UnixMilli()}); err != nil {
+		warnVlessSync("store online timestamp", err)
+		return
+	}
+	lastVlessOnlineWrite = now
 }
 
 // vlessInboundClients lists the accounts allowed to connect right now, in the

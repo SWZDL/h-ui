@@ -75,17 +75,11 @@ func PageAccount(c *gin.Context) {
 		return
 	}
 
-	onlineUsers, err := service.Hysteria2Online()
+	onlineUsers, err := service.AccountOnlineUsers()
 	if err != nil {
-		// An unavailable Hysteria2 stats API must not hide otherwise valid
-		// account rows (for example, when another service owns its port).
-		logrus.Warnf("load Hysteria2 online users for account list: %v", err)
-		onlineUsers = map[string]int64{}
-	}
-	vlessOnlineUsers, err := service.VlessOnline()
-	if err != nil {
-		logrus.Warnf("load VLESS online users for account list: %v", err)
-		vlessOnlineUsers = map[string]int64{}
+		// A transient protocol API failure must not discard the other source's
+		// results or hide otherwise valid account rows.
+		logrus.Warnf("load online users for account list: %v", err)
 	}
 
 	var accountVos []vo.AccountVo
@@ -112,16 +106,9 @@ func PageAccount(c *gin.Context) {
 			ConAt:   *item.ConAt,
 			Remark:  *item.Remark,
 		}
-		if value, exists := onlineUsers[*item.Username]; exists {
+		if value := onlineUsers[*item.Username]; value > 0 {
 			accountVo.Online = true
 			accountVo.Device = value
-			delete(onlineUsers, *item.Username)
-		}
-		if value := vlessOnlineUsers[*item.Username]; value > 0 {
-			accountVo.Online = true
-			if value > accountVo.Device {
-				accountVo.Device = value
-			}
 		}
 		accountVos = append(accountVos, accountVo)
 	}
@@ -287,6 +274,11 @@ func GetAccount(c *gin.Context) {
 		vo.Fail(err.Error(), c)
 		return
 	}
+	onlineUsers, onlineErr := service.AccountOnlineUsers()
+	if onlineErr != nil {
+		logrus.Warnf("load online status for account %d: %v", *account.Id, onlineErr)
+	}
+	onlineDevices := onlineUsers[*account.Username]
 	accountVo := vo.AccountVo{
 		BaseVo: vo.BaseVo{
 			Id:         *account.Id,
@@ -301,9 +293,14 @@ func GetAccount(c *gin.Context) {
 		VlessDownload:     accountTrafficValue(account.VlessDownload),
 		VlessUpload:       accountTrafficValue(account.VlessUpload),
 		ExpireTime:        *account.ExpireTime,
+		KickUtilTime:      *account.KickUtilTime,
 		DeviceNo:          *account.DeviceNo,
 		Role:              *account.Role,
 		Deleted:           *account.Deleted,
+		Online:            onlineDevices > 0,
+		Device:            onlineDevices,
+		LoginAt:           *account.LoginAt,
+		ConAt:             *account.ConAt,
 		Remark:            *account.Remark,
 	}
 	vo.Success(accountVo, c)

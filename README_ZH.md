@@ -165,6 +165,10 @@ FlClash、Mihomo 及其他 Clash 系列客户端会收到兼容的 Clash YAML。
 
 REALITY 节点会带上 `tls-profile=chrome147`（Safari 或 iOS 指纹会映射为 `safari-ios-26`），即支持 X25519MLKEM768 的 TLS 指纹；因为 Xray v26.9.9 及以上的 REALITY 服务端会静默拒绝不带 X25519MLKEM768 的握手。可在 VLESS 配置的可选字段 `loonTlsProfile` 中覆盖为 `chrome`、`chrome147`、`safari-ios18`、`safari-ios-26`、`default` 或 `global`。Loon 不支持 gRPC 传输，此时会直接返回错误，而不是下发一个必然失败的节点。
 
+## 在线状态
+
+面板会合并 Hysteria2 活跃 QUIC 会话和 Xray 活跃来源 IP。显示的设备数取两种协议中较大的一个，而不是简单相加。Xray 按唯一来源 IP 统计，因此多人经同一 NAT 出口时可能只算作一个设备。成功的统计快照缓存 5 秒；某个协议接口短暂失败时，会继续使用该协议最近 60 秒内的快照；账户列表在页面可见时每 30 秒自动刷新。
+
 ## 默认安装信息
 
 - 面板端口: 8081

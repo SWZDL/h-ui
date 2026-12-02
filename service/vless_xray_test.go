@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"h-ui/dao"
 	"h-ui/model/bo"
 	"h-ui/model/entity"
 )
@@ -45,5 +46,27 @@ func TestVlessInboundClientsOnlyListsBillableAccounts(t *testing.T) {
 	}
 	if clients[0].Flow != "xtls-rprx-vision" {
 		t.Fatalf("the manager flow must be persisted with the client: %q", clients[0].Flow)
+	}
+}
+
+func TestRecordVlessOnlineSeenUpdatesConAt(t *testing.T) {
+	setupProxySubscriptionTest(t)
+	account, err := dao.GetAccount("username = ?", "alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lastVlessOnlineWrite = time.Time{}
+	defer func() { lastVlessOnlineWrite = time.Time{} }()
+
+	recordVlessOnlineSeen([]entity.Account{account}, map[string][]string{
+		vlessXrayEmail(account): {"203.0.113.10"},
+	})
+
+	updated, err := dao.GetAccount("username = ?", "alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.ConAt == nil || *updated.ConAt == 0 {
+		t.Fatal("VLESS online session did not update con_at")
 	}
 }

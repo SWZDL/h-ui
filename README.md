@@ -166,6 +166,10 @@ FlClash, Mihomo and other Clash-family clients receive Clash-compatible YAML. Be
 
 REALITY nodes are emitted with `tls-profile=chrome147` (a Safari or iOS fingerprint maps to `safari-ios-26`), the MLKEM capable TLS ClientHello profiles, because a REALITY server built on Xray v26.9.9 or newer silently rejects handshakes that do not offer X25519MLKEM768. Set the optional VLESS `loonTlsProfile` field to `chrome`, `chrome147`, `safari-ios18`, `safari-ios-26`, `default` or `global` to override the profile. gRPC transports are not supported by Loon and are reported as an error instead of producing a node that silently fails.
 
+## Online status
+
+The panel merges active Hysteria2 QUIC sessions with active Xray source IPs. The displayed device count is the larger count from either protocol, not a sum. Xray tracks unique source IPs, so several clients behind the same NAT can appear as one device. Successful snapshots are cached for five seconds, a failed protocol API reuses its last snapshot for up to 60 seconds, and the account list refreshes every 30 seconds while visible.
+
 ## Default Installation Information
 
 - Panel Port: 8081
