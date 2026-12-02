@@ -1,8 +1,6 @@
 package controller
 
 import (
-	"strings"
-
 	"github.com/gin-gonic/gin"
 	"github.com/skip2/go-qrcode"
 	"h-ui/model/bo"
@@ -130,31 +128,25 @@ func VlessSubscribe(c *gin.Context) {
 	}
 	// net/http has already decoded the URL path, including escaped bytes.
 	conPass := c.Param("conPass")
-	userAgent := strings.ToLower(c.Request.Header.Get("User-Agent"))
-	clientType := ""
-	if strings.Contains(userAgent, constant.Loon) {
-		clientType = constant.Loon
-	} else if strings.Contains(userAgent, constant.Clash) {
-		clientType = constant.Clash
-	}
+	clientType := vlessClientTypeFromUserAgent(c.Request.Header.Get("User-Agent"))
 	userInfo, content, err := service.VlessSubscribe(conPass, clientType)
 	if err != nil {
 		vo.Fail(err.Error(), c)
 		return
 	}
+	setSubscriptionHeaders(c, clientType)
 	c.Header("subscription-userinfo", userInfo)
-	c.Header("profile-update-interval", "12")
 	if clientType == constant.Clash {
-		c.Header("content-disposition", "attachment; filename=vless.yaml")
-		c.Data(200, "application/yaml; charset=utf-8", []byte(content))
+		c.Header("content-disposition", "attachment; filename=hui.yaml")
+		writeSubscription(c, clientType, content)
 		return
 	}
 	if clientType == constant.Loon {
 		// Loon parses the plain text [Proxy] section itself.
-		c.Data(200, "text/plain; charset=utf-8", []byte(content))
+		writeSubscription(c, clientType, content)
 		return
 	}
 	// V2Ray clients (including v2rayN, NekoBox and Shadowrocket) accept a
 	// standard base64-encoded list of VLESS URIs as a subscription response.
-	c.String(200, content)
+	writeSubscription(c, clientType, content)
 }

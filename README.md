@@ -162,6 +162,8 @@ With certificates configured, HTTP requests on the same panel port redirect to H
 
 Requests coming from Loon (`User-Agent: Loon/…`) receive a plain text `[Proxy]` section instead of Clash YAML, and the subscription URL shown as a QR code can be added to Loon directly.
 
+FlClash, Mihomo and other Clash-family clients receive Clash-compatible YAML. Because the same subscription URL returns different formats by client, responses are sent with `Cache-Control: no-store` and `Vary: User-Agent` so a browser or CDN cannot replay one client's response to another. Hysteria2 node SNI is taken from the ACME domain or the configured TLS certificate.
+
 REALITY nodes are emitted with `tls-profile=chrome147` (a Safari or iOS fingerprint maps to `safari-ios-26`), the MLKEM capable TLS ClientHello profiles, because a REALITY server built on Xray v26.9.9 or newer silently rejects handshakes that do not offer X25519MLKEM768. Set the optional VLESS `loonTlsProfile` field to `chrome`, `chrome147`, `safari-ios18`, `safari-ios-26`, `default` or `global` to override the profile. gRPC transports are not supported by Loon and are reported as an error instead of producing a node that silently fails.
 
 ## Default Installation Information

@@ -119,7 +119,11 @@ import {
   timestampToDateTime,
   toDateTimeLocal,
 } from "@/lib/format";
-import { copyText, downloadResponse, validateFile } from "@/lib/io";
+import {
+  copyTextFromPromise,
+  downloadResponse,
+  validateFile,
+} from "@/lib/io";
 import { cn } from "@/lib/utils";
 import { useHostInfo } from "@/hooks/use-host-info";
 import type { AccountPageDto, AccountVo } from "@/types/api";
@@ -957,57 +961,45 @@ export function AccountsPage() {
     }
   };
 
-  const copyWithToast = async (text: string) => {
-    const ok = await copyText(text);
+  const copyWithToast = async (textPromise: Promise<string>) => {
+    const ok = await copyTextFromPromise(textPromise);
     if (ok) toast.success(t("common.copySuccess"));
     else toast.error(t("common.copyFailed"));
   };
 
-  const copySubscribeUrl = async (row: AccountVo) => {
-    try {
-      const data = await hysteria2SubscribeUrlApi({
+  const copySubscribeUrl = (row: AccountVo) => {
+    void copyWithToast(
+      hysteria2SubscribeUrlApi({
         accountId: row.id,
         protocol: window.location.protocol,
         host: window.location.host,
-      });
-      await copyWithToast(data.url);
-    } catch {
-      /* toast handled by the API layer */
-    }
+      }).then((data) => data.url)
+    );
   };
 
-  const copyNodeUrl = async (row: AccountVo) => {
-    try {
-      const data = await hysteria2UrlApi({
+  const copyNodeUrl = (row: AccountVo) => {
+    void copyWithToast(
+      hysteria2UrlApi({
         accountId: row.id,
         hostname: window.location.hostname,
-      });
-      await copyWithToast(data.url);
-    } catch {
-      /* toast handled by the API layer */
-    }
+      }).then((data) => data.url)
+    );
   };
 
-  const copyVlessSubscribeUrl = async (row: AccountVo) => {
-    try {
-      const data = await vlessSubscribeUrlApi({
+  const copyVlessSubscribeUrl = (row: AccountVo) => {
+    void copyWithToast(
+      vlessSubscribeUrlApi({
         accountId: row.id,
         protocol: window.location.protocol,
         host: window.location.host,
-      });
-      await copyWithToast(data.url);
-    } catch {
-      /* API layer reports the error. */
-    }
+      }).then((data) => data.url)
+    );
   };
 
-  const copyVlessNodeUrl = async (row: AccountVo) => {
-    try {
-      const data = await vlessUrlApi({ accountId: row.id });
-      await copyWithToast(data.url);
-    } catch {
-      /* API layer reports the error. */
-    }
+  const copyVlessNodeUrl = (row: AccountVo) => {
+    void copyWithToast(
+      vlessUrlApi({ accountId: row.id }).then((data) => data.url)
+    );
   };
 
   const showVlessNodeQr = async (row: AccountVo) => {

@@ -107,3 +107,39 @@ func TestVlessOnlyNekoBoxSubscriptionContainsOnlyVless(t *testing.T) {
 		t.Fatalf("unexpected VLESS-only subscription content: %q", content)
 	}
 }
+
+func TestHysteria2SubscriptionsUsePublicHostAndSNI(t *testing.T) {
+	setupProxySubscriptionTest(t)
+	const host = "panel.example.com:8099"
+
+	_, loon, err := proxySubscribeForRunningServices("alice.password", constant.Loon, host, true, false)
+	if err != nil {
+		t.Fatalf("build Loon subscription: %v", err)
+	}
+	for _, expected := range []string{
+		"Hysteria2,panel.example.com,443,",
+		"sni=panel.example.com",
+	} {
+		if !strings.Contains(loon, expected) {
+			t.Errorf("Loon subscription missing %q:\n%s", expected, loon)
+		}
+	}
+	if strings.Contains(loon, "127.0.0.1") || strings.Contains(loon, "panel.example.com:8099") {
+		t.Fatalf("Loon subscription leaked the panel listen address: %s", loon)
+	}
+
+	_, clash, err := proxySubscribeForRunningServices("alice.password", constant.Clash, host, true, false)
+	if err != nil {
+		t.Fatalf("build FlClash subscription: %v", err)
+	}
+	for _, expected := range []string{
+		"type: hysteria2",
+		"server: panel.example.com",
+		"port: \"443\"",
+		"sni: panel.example.com",
+	} {
+		if !strings.Contains(clash, expected) {
+			t.Errorf("FlClash subscription missing %q:\n%s", expected, clash)
+		}
+	}
+}

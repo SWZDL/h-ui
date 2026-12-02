@@ -170,12 +170,11 @@ func Hysteria2SubscribeUrl(c *gin.Context) {
 
 func Hysteria2Subscribe(c *gin.Context) {
 	conPass := c.Param("conPass")
-	conPass, err := url.QueryUnescape(conPass)
+	conPass, err := url.PathUnescape(conPass)
 	if err != nil {
 		vo.Fail("url decode err", c)
 		return
 	}
-	userAgent := strings.ToLower(c.Request.Header.Get("User-Agent"))
 	host := c.Request.Host
 
 	if host == "" {
@@ -183,20 +182,7 @@ func Hysteria2Subscribe(c *gin.Context) {
 		return
 	}
 
-	var clientType string
-	if strings.Contains(userAgent, constant.Shadowrocket) {
-		clientType = constant.Shadowrocket
-	} else if strings.Contains(userAgent, constant.Clash) {
-		clientType = constant.Clash
-	} else if strings.Contains(userAgent, constant.V2rayN) {
-		clientType = constant.V2rayN
-	} else if strings.Contains(userAgent, constant.NekoBox) {
-		clientType = constant.NekoBox
-	} else if strings.Contains(userAgent, constant.Loon) {
-		clientType = constant.Loon
-	} else {
-		clientType = constant.Clash
-	}
+	clientType := clientTypeFromUserAgent(c.Request.Header.Get("User-Agent"))
 
 	userInfo, configStr, err := service.ProxySubscribe(conPass, clientType, host)
 	if err != nil {
@@ -204,15 +190,12 @@ func Hysteria2Subscribe(c *gin.Context) {
 		return
 	}
 
-	if clientType == constant.Shadowrocket || clientType == constant.Clash {
-		c.Header("content-disposition", "attachment; filename=hui.yaml")
-	}
+	setSubscriptionHeaders(c, clientType)
 	if clientType == constant.Shadowrocket || clientType == constant.Clash || clientType == constant.Loon {
-		c.Header("profile-update-interval", "12")
 		c.Header("subscription-userinfo", userInfo)
 	} else if clientType == constant.V2rayN || clientType == constant.NekoBox {
 		configStr = base64.StdEncoding.EncodeToString([]byte(configStr))
 	}
 
-	c.String(200, configStr)
+	writeSubscription(c, clientType, configStr)
 }

@@ -1,7 +1,9 @@
 package service
 
 import (
+	"crypto/x509"
 	"encoding/base64"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"gopkg.in/yaml.v3"
@@ -9,7 +11,9 @@ import (
 	"h-ui/model/bo"
 	"h-ui/model/constant"
 	"h-ui/proxy"
+	"net"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 )
@@ -112,7 +116,7 @@ func Hysteria2SubscribeUrl(accountId int64, protocol string, host string) (strin
 	if config.Value != nil && *config.Value != "/" && strings.HasPrefix(*config.Value, "/") {
 		webContext = *config.Value
 	}
-	return fmt.Sprintf("%s//%s%s/hui/%s", protocol, host, webContext, url.QueryEscape(*account.ConPass)), nil
+	return fmt.Sprintf("%s//%s%s/hui/%s", protocol, host, webContext, url.PathEscape(*account.ConPass)), nil
 }
 
 func Hysteria2Subscribe(conPass string, clientType string, host string) (string, string, error) {
@@ -159,8 +163,8 @@ func hysteria2Subscribe(conPass string, clientType string, host string, includeC
 		hysteria2 := bo.Hysteria2{
 			Name:     hysteria2Name,
 			Type:     "hysteria2",
-			Server:   strings.Split(host, ":")[0],
-			Port:     strings.Split(*hysteria2Config.Listen, ":")[1],
+			Server:   subscriptionHostname(host),
+			Port:     subscriptionPort(*hysteria2Config.Listen),
 			Ports:    *hysteria2ConfigPortHopping.Value,
 			Password: conPass,
 		}
@@ -190,11 +194,7 @@ func hysteria2Subscribe(conPass string, clientType string, host string, includeC
 			}
 		}
 
-		if hysteria2Config.ACME != nil &&
-			hysteria2Config.ACME.Domains != nil &&
-			len(hysteria2Config.ACME.Domains) > 0 {
-			hysteria2.Sni = hysteria2Config.ACME.Domains[0]
-		}
+		hysteria2.Sni = hysteria2ServerName(hysteria2Config, host)
 
 		hysteria2.SkipCertVerify = false
 
@@ -229,7 +229,7 @@ func hysteria2Subscribe(conPass string, clientType string, host string, includeC
 			}
 		}
 	} else if clientType == constant.V2rayN {
-		hysteria2Url, err := Hysteria2Url(*account.Id, strings.Split(host, ":")[0])
+		hysteria2Url, err := Hysteria2Url(*account.Id, subscriptionHostname(host))
 		if err != nil {
 			return "", "", err
 		}
@@ -237,6 +237,72 @@ func hysteria2Subscribe(conPass string, clientType string, host string, includeC
 	}
 
 	return userInfo, configStr, nil
+}
+
+func subscriptionHostname(host string) string {
+	host = strings.TrimSpace(host)
+	if value, _, err := net.SplitHostPort(host); err == nil {
+		host = value
+	}
+	return strings.Trim(host, "[]")
+}
+
+func subscriptionPort(listen string) string {
+	listen = strings.TrimSpace(listen)
+	if _, port, err := net.SplitHostPort(listen); err == nil {
+		return port
+	}
+	return strings.TrimPrefix(listen, ":")
+}
+
+// Hysteria2 does not always use ACME. When the panel access URL is an IP and
+// the server uses a certificate file, clients still need the certificate's DNS
+// name as SNI or certificate verification fails.
+func hysteria2ServerName(config bo.Hysteria2ServerConfig, fallbackHost string) string {
+	if config.ACME != nil {
+		for _, domain := range config.ACME.Domains {
+			if domain = strings.TrimSpace(domain); domain != "" {
+				return domain
+			}
+		}
+	}
+	if config.TLS != nil && config.TLS.Cert != nil {
+		if name := certificateDNSName(strings.TrimSpace(*config.TLS.Cert)); name != "" {
+			return name
+		}
+	}
+	return subscriptionHostname(fallbackHost)
+}
+
+func certificateDNSName(path string) string {
+	if path == "" {
+		return ""
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	for {
+		block, rest := pem.Decode(content)
+		if block == nil {
+			break
+		}
+		content = rest
+		if block.Type != "CERTIFICATE" {
+			continue
+		}
+		certificate, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			continue
+		}
+		if len(certificate.DNSNames) > 0 {
+			return strings.TrimSpace(certificate.DNSNames[0])
+		}
+		if commonName := strings.TrimSpace(certificate.Subject.CommonName); commonName != "" {
+			return commonName
+		}
+	}
+	return ""
 }
 
 // ProxySubscribe includes only protocols whose services are currently running.
@@ -404,12 +470,11 @@ func Hysteria2Url(accountId int64, hostname string) (string, error) {
 		urlConfig += fmt.Sprintf("&obfs=salamander&obfs-password=%s", *hysteria2Config.Obfs.Salamander.Password)
 	}
 
-	if hysteria2Config.ACME != nil &&
-		hysteria2Config.ACME.Domains != nil &&
-		len(hysteria2Config.ACME.Domains) > 0 {
-		urlConfig += fmt.Sprintf("&sni=%s", hysteria2Config.ACME.Domains[0])
+	if sni := hysteria2ServerName(hysteria2Config, hostname); sni != "" {
+		sni = url.QueryEscape(sni)
+		urlConfig += fmt.Sprintf("&sni=%s", sni)
 		// shadowrocket
-		urlConfig += fmt.Sprintf("&peer=%s", hysteria2Config.ACME.Domains[0])
+		urlConfig += fmt.Sprintf("&peer=%s", sni)
 	}
 
 	urlConfig += "&insecure=0"

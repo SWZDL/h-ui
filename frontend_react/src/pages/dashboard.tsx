@@ -40,7 +40,7 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/contexts/auth";
 import { useHostInfo } from "@/hooks/use-host-info";
 import { useI18n } from "@/i18n";
-import { copyText } from "@/lib/io";
+import { copyTextFromPromise } from "@/lib/io";
 import {
   formatBytes,
   formatDateTimeValue,
@@ -107,8 +107,8 @@ export function DashboardPage() {
     return t("info.greeting5");
   };
 
-  const copy = async (text: string) => {
-    const ok = await copyText(text);
+  const copy = async (textPromise: Promise<string>) => {
+    const ok = await copyTextFromPromise(textPromise);
     if (ok) toast.success(t("common.copySuccess"));
     else toast.error(t("common.copyFailed"));
   };
@@ -118,18 +118,15 @@ export function DashboardPage() {
     setRefreshSignal((value) => value + 1);
   };
 
-  const handleSubscribe = async () => {
+  const handleSubscribe = () => {
     if (!user) return;
-    try {
-      const data = await hysteria2SubscribeUrlApi({
+    void copy(
+      hysteria2SubscribeUrlApi({
         accountId: user.id,
         protocol: window.location.protocol,
         host: window.location.host,
-      });
-      await copy(data.url);
-    } catch {
-      /* handled globally */
-    }
+      }).then((data) => data.url)
+    );
   };
 
   const handleSubscribeQr = async () => {
@@ -150,18 +147,15 @@ export function DashboardPage() {
     }
   };
 
-  const handleVlessSubscribe = async () => {
+  const handleVlessSubscribe = () => {
     if (!user) return;
-    try {
-      const data = await vlessSubscribeUrlApi({
+    void copy(
+      vlessSubscribeUrlApi({
         accountId: user.id,
         protocol: window.location.protocol,
         host: window.location.host,
-      });
-      await copy(data.url);
-    } catch {
-      /* handled globally */
-    }
+      }).then((data) => data.url)
+    );
   };
 
   const handleVlessSubscribeQr = async () => {
@@ -182,14 +176,9 @@ export function DashboardPage() {
     }
   };
 
-  const handleVlessNodeUrl = async () => {
+  const handleVlessNodeUrl = () => {
     if (!user) return;
-    try {
-      const data = await vlessUrlApi({ accountId: user.id });
-      await copy(data.url);
-    } catch {
-      /* handled globally */
-    }
+    void copy(vlessUrlApi({ accountId: user.id }).then((data) => data.url));
   };
 
   const handleVlessNodeQr = async () => {
@@ -206,17 +195,14 @@ export function DashboardPage() {
     }
   };
 
-  const handleNodeUrl = async () => {
+  const handleNodeUrl = () => {
     if (!user) return;
-    try {
-      const data = await hysteria2UrlApi({
+    void copy(
+      hysteria2UrlApi({
         accountId: user.id,
         hostname: window.location.hostname,
-      });
-      await copy(data.url);
-    } catch {
-      /* handled globally */
-    }
+      }).then((data) => data.url)
+    );
   };
 
   const handleNodeQr = async () => {

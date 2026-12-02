@@ -161,6 +161,8 @@ rm -rf /h-ui
 
 Loon 请求（`User-Agent: Loon/…`）会得到纯文本的 `[Proxy]` 节点段而不是 Clash YAML，面板上的订阅二维码可直接在 Loon 中作为订阅添加。
 
+FlClash、Mihomo 及其他 Clash 系列客户端会收到兼容的 Clash YAML。由于同一个订阅链接会按客户端返回不同格式，响应会带上 `Cache-Control: no-store` 和 `Vary: User-Agent`，避免浏览器或 CDN 把某个客户端的结果缓存后发给另一个客户端。Hysteria2 节点的 SNI 会从 ACME 域名或已配置的 TLS 证书中读取。
+
 REALITY 节点会带上 `tls-profile=chrome147`（Safari 或 iOS 指纹会映射为 `safari-ios-26`），即支持 X25519MLKEM768 的 TLS 指纹；因为 Xray v26.9.9 及以上的 REALITY 服务端会静默拒绝不带 X25519MLKEM768 的握手。可在 VLESS 配置的可选字段 `loonTlsProfile` 中覆盖为 `chrome`、`chrome147`、`safari-ios18`、`safari-ios-26`、`default` 或 `global`。Loon 不支持 gRPC 传输，此时会直接返回错误，而不是下发一个必然失败的节点。
 
 ## 默认安装信息

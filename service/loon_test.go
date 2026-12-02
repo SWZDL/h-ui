@@ -137,10 +137,10 @@ func TestLoonNameAndHoppingHelpers(t *testing.T) {
 	if got := loonName("   "); got != "h-ui" {
 		t.Fatalf("empty loonName = %q", got)
 	}
-	if got := loonPortHopping("20000-30000"); got != "20000:30000" {
+	if got := loonPortHopping("20000-30000"); got != "20000-30000" {
 		t.Fatalf("loonPortHopping = %q", got)
 	}
-	if got := loonPortHopping("1000,20000-30000"); got != "1000,20000:30000" {
+	if got := loonPortHopping("1000,20000-30000"); got != "1000,20000-30000" {
 		t.Fatalf("loonPortHopping = %q", got)
 	}
 	if got := loonPortHopping("  "); got != "" {
@@ -160,7 +160,7 @@ func TestLoonHysteria2Node(t *testing.T) {
 		Ports:        "20000-30000",
 	})
 	want := `hy2 = Hysteria2,hy2.example.com,443,"secret",sni=hy2.example.com,skip-cert-verify=false,` +
-		`salamander-password="obfs",server-ports="20000:30000",udp=true`
+		`salamander-password="obfs",server-ports="20000-30000",udp=true`
 	if node != want {
 		t.Fatalf("unexpected Loon Hysteria2 node:\n got %s\nwant %s", node, want)
 	}

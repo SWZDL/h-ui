@@ -153,8 +153,8 @@ func buildLoonVlessNode(config bo.VlessConfig, name string, uuid string) (string
 	return loonName(name) + " = " + strings.Join(params, ","), nil
 }
 
-// loonPortHopping converts mihomo's "20000-30000" port range notation into the
-// "20000:30000" form Loon expects for "server-ports".
+// loonPortHopping keeps mihomo's "20000-30000" range notation, which is also
+// the form Loon documents for "server-ports".
 func loonPortHopping(ports string) string {
 	ports = strings.TrimSpace(ports)
 	if ports == "" {
@@ -162,7 +162,7 @@ func loonPortHopping(ports string) string {
 	}
 	parts := strings.Split(ports, ",")
 	for index, part := range parts {
-		parts[index] = strings.Replace(strings.TrimSpace(part), "-", ":", 1)
+		parts[index] = strings.TrimSpace(part)
 	}
 	return strings.Join(parts, ",")
 }
